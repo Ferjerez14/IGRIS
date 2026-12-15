@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101914">
+  <title>Sensor multiparámetro · Monitor</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0e1511;--panel:#17211b;--panel2:#1c2921;--line:#2c3b31;--text:#edf4e9;--muted:#a3b39f;--green:#b8e986;--green2:#74be62;--amber:#f2c879;--red:#ff927e;--shadow:0 22px 70px #0005}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -20%,#37533a 0,transparent 43%),radial-gradient(ellipse at 0 45%,#253d2c 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+    .wrap{max-width:1240px;margin:auto;padding:34px 28px 50px}.topline{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;letter-spacing:.01em;font-weight:650}.brand-mark{height:36px;width:36px;border-radius:12px;background:linear-gradient(145deg,#d2f4a5,#75bb68);display:grid;place-items:center;color:#203321;font-size:20px;box-shadow:0 5px 24px #9ed67b44}.chip{border:1px solid var(--line);border-radius:30px;padding:7px 12px;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:8px}.dot{height:8px;width:8px;border-radius:50%;background:#738176}.dot.on{background:var(--green2);box-shadow:0 0 12px #74be62}
+    .hero{display:flex;align-items:flex-end;justify-content:space-between;gap:28px;margin-bottom:28px}.eyebrow{color:var(--green);text-transform:uppercase;letter-spacing:.16em;font-size:11px;font-weight:800;margin:0 0 8px}.hero h1{font-size:clamp(28px,3.6vw,40px);letter-spacing:-.055em;line-height:1.03;margin:0;font-weight:750}.hero p{color:var(--muted);margin:14px 0 0;max-width:580px}.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.button{border:0;border-radius:12px;background:var(--green);color:#172416;padding:12px 18px;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 8px 24px #b8e98622;transition:.18s}.button:hover{transform:translateY(-1px);background:#ccf5a5}.button.secondary{background:#202d24;border:1px solid var(--line);color:var(--text);box-shadow:none}.button:disabled{opacity:.55;cursor:default;transform:none}.portname{color:var(--muted);font-size:12px;min-width:88px}
+    .notice{display:flex;align-items:flex-start;gap:12px;border:1px solid #73874655;background:#536c2822;border-radius:14px;padding:13px 16px;color:#dce9ca;margin:0 0 20px;font-size:13px}.notice strong{color:var(--green)}.notice-icon{color:var(--green);font-size:18px;line-height:1.1}
+    .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:15px}.card{background:linear-gradient(145deg,#1c2921ee,#151f19ee);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:var(--shadow);min-width:0}.metric{grid-column:span 3;min-height:153px;position:relative;overflow:hidden}.metric-top{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:12px;font-weight:650}.icon{width:32px;height:32px;border:1px solid #455542;border-radius:10px;display:grid;place-items:center;color:var(--green);font-size:16px}.value{font-size:38px;font-weight:720;letter-spacing:-.055em;line-height:1;margin-top:22px}.unit{font-size:15px;font-weight:550;color:var(--muted);letter-spacing:0;margin-left:5px}.sub{font-size:11px;color:#81917d;margin-top:9px}.wide{grid-column:span 8}.side{grid-column:span 4}.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px}.section-head h2{font-size:16px;margin:0;letter-spacing:-.02em}.small{font-size:11px;color:var(--muted)}canvas{display:block;width:100%;height:206px}.chart-legend{display:flex;gap:17px;color:var(--muted);font-size:11px;margin-top:10px}.legend-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}.legend-dot.moist{background:#b8e986}.legend-dot.temp{background:#7bc6df}
+    .readings{display:grid;grid-template-columns:1fr 1fr;gap:10px}.reading{padding:12px;border:1px solid var(--line);border-radius:12px;background:#111a14}.reading-label{font-size:11px;color:var(--muted)}.reading-value{font-size:19px;font-weight:700;margin-top:3px}.reading-unit{font-size:11px;color:var(--muted);font-weight:500}.details{margin-top:14px;padding-top:13px;border-top:1px solid var(--line);display:grid;gap:7px}.detail{display:flex;justify-content:space-between;color:var(--muted);font-size:11px}.detail b{color:var(--text);font-weight:600}.register-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:12px;max-height:180px;overflow:auto}.register-grid span{display:flex;justify-content:space-between;gap:4px;padding:4px 6px;background:#101712;border:1px solid #26352a;border-radius:6px;color:var(--muted);font:10px ui-monospace,SFMono-Regular,Consolas,monospace}.register-grid b{color:var(--green);font-weight:600}.log{grid-column:span 12}.log pre{margin:0;max-height:110px;overflow:auto;white-space:pre-wrap;word-break:break-all;background:#101712;border:1px solid #26352a;border-radius:10px;padding:11px;color:#bdd6b5;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}.footer{display:flex;justify-content:space-between;gap:18px;color:#84917f;font-size:11px;margin-top:18px}.hint{max-width:620px}
+    @media(max-width:850px){.metric{grid-column:span 6}.wide,.side{grid-column:span 12}.hero{align-items:flex-start;flex-direction:column}.topline{margin-bottom:28px}}
+    @media(max-width:520px){.wrap{padding:23px 15px 34px}.metric{grid-column:span 6;padding:15px;min-height:137px}.metric-top{font-size:11px}.value{font-size:31px}.icon{width:28px;height:28px}.chip{font-size:10px}.footer{flex-direction:column}.notice{font-size:12px}}
+
+    .lab{grid-column:span 12}.lab-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 14px}.lab-bar .button{padding:9px 14px;font-size:13px}.lab-bar .small{margin-left:auto}
+    .lab-wrap{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+    table.lab-table{width:100%;border-collapse:collapse;font:12px ui-monospace,SFMono-Regular,Consolas,monospace}.lab-table th,.lab-table td{padding:6px 10px;text-align:right;border-bottom:1px solid #26352a;white-space:nowrap}.lab-table th{position:sticky;top:0;background:#17211b;color:var(--muted);font-weight:600}.lab-table td:first-child,.lab-table th:first-child{text-align:left}
+    .lab-table select{background:#101712;color:var(--text);border:1px solid #2c3b31;border-radius:6px;padding:3px 4px;font:inherit}.lab-table .chg{color:var(--amber)}.lab-table .live{color:var(--green)}
+
+    .notice[hidden]{display:none}:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+    .meter{height:6px;border-radius:99px;background:#0e1511;border:1px solid var(--line);margin:14px 0 9px;overflow:hidden}.meter i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--green2),var(--green));transition:width .6s ease}
+    .diag{margin-top:18px}.diag>summary{cursor:pointer;list-style:none;color:var(--muted);font-weight:600;padding:10px 4px}.diag>summary::-webkit-details-marker{display:none}.diag>summary::before{content:"▸ "}.diag[open]>summary::before{content:"▾ "}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="topline">
+      <div class="brand"><span class="brand-mark">⌁</span> IGRIS <span style="opacity:.45">/</span> Instrumentación de suelo</div>
+      <div class="chip"><span class="dot" id="statusDot"></span><span id="statusText">Desconectado</span></div>
+    </div>
+    <header class="hero">
+      <div><h1>Sensor multiparámetro</h1><p>RS-485 por ESP32-S3</p></div>
+      <div class="actions"><span class="portname" id="portName">Sin puerto</span><button class="button" id="connectBtn">Conectar ESP32</button><button class="button secondary" id="disconnectBtn" hidden>Desconectar</button></div>
+    </header>
+
+    <section class="grid" aria-label="Parámetros del suelo">
+      <article class="card metric"><div class="metric-top"><span>Humedad del suelo</span><span class="icon">◒</span></div><div class="value" id="moisture">--<span class="unit">%</span></div><div class="meter"><i id="m_moisture"></i></div><div class="sub">Contenido volumétrico · escala 0–100 %</div></article>
+      <article class="card metric"><div class="metric-top"><span>Temperatura</span><span class="icon">⌁</span></div><div class="value" id="temperature">--<span class="unit">°C</span></div><div class="meter"><i id="m_temperature"></i></div><div class="sub">Temperatura del suelo · escala 0–40 °C</div></article>
+      <article class="card metric"><div class="metric-top"><span>Conductividad EC</span><span class="icon">ϟ</span></div><div class="value" id="ec">--<span class="unit">µS/cm</span></div><div class="meter"><i id="m_ec"></i></div><div class="sub">Sales disueltas · escala 0–1000 µS/cm</div></article>
+      <article class="card metric"><div class="metric-top"><span>Acidez pH</span><span class="icon">◉</span></div><div class="value" id="ph">--<span class="unit">pH</span></div><div class="meter"><i id="m_ph"></i></div><div class="sub">3 ácido · 9 alcalino</div></article>
+      <article class="card wide"><div class="section-head"><h2>Actividad reciente</h2><span class="small" id="lastUpdate">Esperando lecturas</span></div><canvas id="chart" aria-label="Gráfico de humedad y temperatura"></canvas><div class="chart-legend"><span><i class="legend-dot moist"></i>Humedad (%)</span><span><i class="legend-dot temp"></i>Temperatura (°C)</span></div></article>
+      <article class="card side"><div class="section-head"><h2>Nutrientes estimados</h2><span class="small">mg/kg</span></div><div class="readings"><div class="reading"><div class="reading-label">Nitrógeno · N</div><div class="reading-value" id="nitrogen">-- <span class="reading-unit">mg/kg</span></div></div><div class="reading"><div class="reading-label">Fósforo · P</div><div class="reading-value" id="phosphorus">-- <span class="reading-unit">mg/kg</span></div></div><div class="reading"><div class="reading-label">Potasio · K</div><div class="reading-value" id="potassium">-- <span class="reading-unit">mg/kg</span></div></div><div class="reading"><div class="reading-label">Respuesta sensor</div><div class="reading-value" id="sensorState" style="font-size:15px">Sin datos</div></div></div><div class="details"><div class="detail"><span>Enlace al sensor</span><b id="sensorLink">Esperando</b></div><div class="detail"><span>Perfil de registros</span><b>Manual V2.2</b></div></div><div id="registerValues" class="register-grid" aria-label="Registros Modbus crudos">Esperando registros</div></article>
+          </section>
+    <details class="diag"><summary>Diagnóstico y registros</summary><div class="grid" style="margin-top:12px">
+<article class="card log"><div class="section-head"><h2>Datos recibidos</h2><span class="small">JSON desde ESP32 por USB</span></div><pre id="rawLog">Aquí aparecerá la última trama de lectura.</pre></article>
+      <article class="card lab"><div class="section-head"><h2>Laboratorio de registros</h2><span class="small">Descubre qué registro es cada magnitud</span></div>
+        <div class="lab-bar"><button class="button secondary" id="snapA">Foto A (ahora)</button><button class="button secondary" id="snapB">Foto B (ahora)</button><button class="button secondary" id="labAll">Ver todos / solo cambios</button><button class="button secondary" id="copyMap">Copiar mapa</button><button class="button secondary" id="clearMap">Borrar mapa</button><span class="small" id="labInfo">Foto A: — · Foto B: —</span></div>
+        <div class="lab-wrap"><table class="lab-table"><thead><tr><th>Reg</th><th>A</th><th>B</th><th>Δ</th><th>Actual</th><th>Asignar a</th><th>Escala</th></tr></thead><tbody id="labBody"><tr><td colspan="7" style="text-align:left;color:var(--muted)">Conecta la ESP32 y espera los registros.</td></tr></tbody></table></div>
+      </article>
+    </div></details>
+    <div class="footer"><span class="hint">El navegador lee el puerto USB de la ESP32. El sensor RS-485 se consulta desde el firmware cargado en la placa.</span><span>IGRIS · Monitor local</span></div>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const connectBtn = $('connectBtn'), disconnectBtn = $('disconnectBtn');
+    let port = null, reader = null, keepReading = false, buffer = '';
+    const history = [];
+    const fields = { moisture: ['moisture', '%', 1], temperature: ['temperature', '°C', 1], ec: ['ec', 'µS/cm', 0], ph: ['ph', 'pH', 2], nitrogen: ['nitrogen', 'mg/kg', 0], phosphorus: ['phosphorus', 'mg/kg', 0], potassium: ['potassium', 'mg/kg', 0] };
+
+
+    // ===== Laboratorio de registros =====
+    let lastRegs = {};                 // última lectura cruda { '0000': 254, ... }
+    let snapA = null, snapB = null;    // fotos para comparar
+    let showAll = false;
+    const ROLES = { '': '—', moisture: 'Humedad (%)', temperature: 'Temperatura (°C)', ec: 'EC (µS/cm)', ph: 'pH', nitrogen: 'N (mg/kg)', phosphorus: 'P (mg/kg)', potassium: 'K (mg/kg)' };
+    const SCALES = { '1': '×1', '10': '÷10', '100': '÷100' };
+    let mapa = {};                     // { '0012': { rol: 'moisture', escala: 10 } }
+    try { mapa = JSON.parse(localStorage.getItem('mapaSueloV2') || '{}'); } catch (_) { mapa = {}; }
+    function guardarMapa() { try { localStorage.setItem('mapaSueloV2', JSON.stringify(mapa)); } catch (_) {} }
+
+    // Devuelve el valor ya escalado de una magnitud según el mapa asignado, o null
+    function valorMapeado(rol) {
+      for (const [reg, m] of Object.entries(mapa)) {
+        if (m.rol !== rol) continue;
+        let v = lastRegs[reg];
+        if (v === null || v === undefined) return null;
+        if (rol === 'temperature' && v > 32767) v -= 65536; // temperatura con signo
+        return v / m.escala;
+      }
+      return null;
+    }
+    // Pinta en las tarjetas solo las magnitudes que ya tienen registro asignado
+    function pintarMapeados(graficar = true) {
+      let alguno = false;
+      for (const [key, [id, unit, digits]] of Object.entries(fields)) {
+        const v = valorMapeado(key);
+        if (v === null) continue;
+        alguno = true;
+        const txt = formatValue(v, digits), el = $(id);
+        if (['moisture','temperature','ec','ph'].includes(id)) el.innerHTML = `${txt}<span class="unit">${unit}</span>`;
+        else el.innerHTML = `${txt} <span class="reading-unit">${unit}</span>`;
+      }
+      if (alguno) { $('sensorState').textContent = 'Leyendo con mapa manual'; $('sensorState').style.color = 'var(--green)'; }
+      const h = { moisture: valorMapeado('moisture'), temperature: valorMapeado('temperature') };
+      if (graficar && (h.moisture !== null || h.temperature !== null)) { history.push(h); if (history.length > 36) history.shift(); drawChart(); }
+    }
+    function tomarFoto() { return Object.assign({}, lastRegs); }
+    function infoFotos() {
+      $('labInfo').textContent = `Foto A: ${snapA ? 'guardada' : '—'} · Foto B: ${snapB ? 'guardada' : '—'}`;
+    }
+    function renderLab() {
+      const regs = Object.keys(lastRegs).filter(k => lastRegs[k] !== null).sort();
+      const comparando = snapA && snapB;
+      let filas = regs;
+      if (comparando && !showAll) filas = regs.filter(k => snapA[k] !== undefined && snapB[k] !== undefined && snapA[k] !== snapB[k]);
+      if (!filas.length) { $('labBody').innerHTML = `<tr><td colspan="7" style="text-align:left;color:var(--muted)">${comparando ? 'Ningún registro cambió entre A y B.' : 'Sin registros todavía.'}</td></tr>`; return; }
+      $('labBody').innerHTML = filas.map(k => {
+        const a = snapA ? (snapA[k] ?? '—') : '—', b = snapB ? (snapB[k] ?? '—') : '—';
+        const d = (typeof a === 'number' && typeof b === 'number') ? b - a : '—';
+        const m = mapa[k] || { rol: '', escala: 10 };
+        const rolSel = Object.entries(ROLES).map(([v, t]) => `<option value="${v}" ${m.rol === v ? 'selected' : ''}>${t}</option>`).join('');
+        const escSel = Object.entries(SCALES).map(([v, t]) => `<option value="${v}" ${String(m.escala) === v ? 'selected' : ''}>${t}</option>`).join('');
+        return `<tr><td>${k}</td><td>${a}</td><td>${b}</td><td class="${d !== '—' && d !== 0 ? 'chg' : ''}">${d}</td><td class="live" data-live="${k}">${lastRegs[k]}</td><td><select data-rol="${k}">${rolSel}</select></td><td><select data-esc="${k}">${escSel}</select></td></tr>`;
+      }).join('');
+    }
+    // Actualiza solo la columna "Actual" para no cerrar los desplegables abiertos
+    function refrescarActual() {
+      document.querySelectorAll('[data-live]').forEach(td => { const v = lastRegs[td.dataset.live]; td.textContent = v === null || v === undefined ? '—' : v; });
+    }
+    $('labBody').addEventListener('change', (e) => {
+      const rolReg = e.target.dataset.rol, escReg = e.target.dataset.esc, reg = rolReg || escReg;
+      if (!reg) return;
+      const m = mapa[reg] || { rol: '', escala: 10 };
+      if (rolReg) {
+        // Un rol solo puede vivir en un registro: se quita de los demás
+        if (e.target.value) for (const k of Object.keys(mapa)) if (k !== reg && mapa[k].rol === e.target.value) { mapa[k].rol = ''; }
+        m.rol = e.target.value;
+      } else m.escala = Number(e.target.value);
+      mapa[reg] = m;
+      for (const k of Object.keys(mapa)) if (!mapa[k].rol) delete mapa[k];
+      guardarMapa(); renderLab(); pintarMapeados();
+    });
+    $('snapA').addEventListener('click', () => { snapA = tomarFoto(); infoFotos(); renderLab(); });
+    $('snapB').addEventListener('click', () => { snapB = tomarFoto(); infoFotos(); renderLab(); });
+    $('labAll').addEventListener('click', () => { showAll = !showAll; renderLab(); });
+    $('clearMap').addEventListener('click', () => { mapa = {}; guardarMapa(); renderLab(); });
+    $('copyMap').addEventListener('click', async () => {
+      const txt = JSON.stringify(mapa, null, 1);
+      try { await navigator.clipboard.writeText(txt); } catch (_) {}
+      $('rawLog').textContent = 'Mapa asignado:\n' + txt;
+    });
+
+    function setStatus(connected, text) {
+      $('statusDot').classList.toggle('on', connected);
+      $('statusText').textContent = text;
+      connectBtn.hidden = connected;
+      disconnectBtn.hidden = !connected;
+      $('sensorLink').textContent = connected ? 'USB conectado' : 'Esperando';
+    }
+    function formatValue(value, digits) { return value === null || value === undefined || !Number.isFinite(Number(value)) ? '--' : Number(value).toFixed(digits); }
+    const RANGOS = { moisture: [0, 100], temperature: [0, 40], ec: [0, 1000], ph: [3, 9] };
+    function actualizarMedidores(d) {
+      for (const [k, [min, max]] of Object.entries(RANGOS)) {
+        const el = $('m_' + k), v = d[k];
+        if (el) el.style.width = (typeof v === 'number' ? Math.max(0, Math.min(100, (v - min) / (max - min) * 100)) : 0) + '%';
+      }
+    }
+    let mapaFirmware = false;
+    function showData(data, line) {
+      mapaFirmware = data.mapKnown === true;
+      for (const [key, [id, unit, digits]] of Object.entries(fields)) {
+        const element = $(id);
+        const value = formatValue(data[key], digits);
+        if (['moisture','temperature','ec','ph'].includes(id)) element.innerHTML = `${value}<span class="unit">${unit}</span>`;
+        else element.innerHTML = `${value} <span class="reading-unit">${unit}</span>`;
+      }
+      pintarMapeados(false);
+      actualizarMedidores(data);
+      $('sensorState').textContent = data.detected && data.mapKnown === false ? 'Modbus responde; mapa pendiente' : (data.ok ? 'Respondiendo' : 'Sin respuesta');
+      $('sensorState').style.color = data.ok ? 'var(--green)' : 'var(--amber)';
+      $('sensorLink').textContent = data.detected ? `Modbus ID ${data.slaveId} · ${data.baud} baud · función ${data.function}` : 'USB conectado; sin respuesta Modbus';
+      $('lastUpdate').textContent = `Actualizado ${new Date().toLocaleTimeString()}`;
+      if (data.mapKnown !== false) $('rawLog').textContent = line;
+      if (!Object.keys(mapa).length) {
+        history.push({ moisture: data.moisture, temperature: data.temperature });
+        if (history.length > 36) history.shift();
+        drawChart();
+      }
+    }
+    function handleLine(line) {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+      try {
+        const data = JSON.parse(trimmed);
+        if (data.type === 'soil') showData(data, trimmed);
+        else if (data.type === 'diagnostic') {
+          const found = data.detected;
+          $('sensorState').textContent = found ? 'Modbus detectado' : 'Sin respuesta Modbus';
+          $('sensorState').style.color = found ? 'var(--green)' : 'var(--amber)';
+          $('sensorLink').textContent = found
+            ? `ID ${data.slaveId} · ${data.baud} baud · función ${data.function} · registro ${data.probeAddress}`
+            : 'Probados IDs 1–10, 2400–38400 baud, funciones 03/04 y registros comunes';
+          $('rawLog').textContent = trimmed;
+        }
+        else if (data.type === 'registers') {
+          if (!mapaFirmware && !Object.keys(mapa).length) { $('sensorState').textContent = 'Modbus responde; registros crudos'; $('sensorState').style.color = 'var(--green)'; }
+          $('sensorLink').textContent = `ID ${data.slaveId} · ${data.baud} baud · función ${data.function}`;
+          const registers = Object.entries(data).filter(([key]) => /^r[0-9A-F]{4}$/.test(key));
+          lastRegs = {}; registers.forEach(([key, value]) => { lastRegs[key.slice(1)] = value; });
+          const necesitaTabla = !document.querySelector('[data-live]');
+          if (necesitaTabla) renderLab(); else refrescarActual();
+          pintarMapeados();
+          $('registerValues').innerHTML = registers.map(([key, value]) => `<span>${key.slice(1)}<b>${value === null ? '—' : value}</b></span>`).join('');
+          $('rawLog').textContent = `Modbus ID ${data.slaveId} · ${data.baud} baud · función ${data.function}\n` + registers.map(([key, value]) => `${key.slice(1)}: ${value === null ? 'sin dato' : value}`).join('   ');
+        }
+        else if (data.type === 'status') { $('rawLog').textContent = trimmed; $('sensorState').textContent = 'ESP32 lista'; }
+      } catch (_) {
+        $('rawLog').textContent = trimmed;
+      }
+    }
+    async function connect() {
+      if (!('serial' in navigator)) {
+        alert('Web Serial no está disponible. Abre este archivo en una versión reciente de Chrome o Edge; si lo abriste como archivo local, prueba desde http://localhost.');
+        return;
+      }
+      try {
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        const info = port.getInfo();
+        $('portName').textContent = info.usbVendorId ? `USB · VID ${info.usbVendorId.toString(16).toUpperCase()}` : 'Puerto serie';
+        setStatus(true, 'ESP32 conectada');
+        keepReading = true;
+        const decoder = new TextDecoder();
+        reader = port.readable.getReader();
+        while (keepReading) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() ?? '';
+          for (const line of lines) handleLine(line);
+        }
+      } catch (error) {
+        if (error.name !== 'NotFoundError') alert(`No se pudo abrir el puerto: ${error.message}`);
+      } finally {
+        keepReading = false;
+        if (reader) { try { await reader.cancel(); } catch (_) {} reader.releaseLock(); reader = null; }
+        if (port) { try { await port.close(); } catch (_) {} port = null; }
+        setStatus(false, 'Desconectado');
+        $('portName').textContent = 'Sin puerto';
+      }
+    }
+    async function disconnect() {
+      keepReading = false;
+      if (reader) { try { await reader.cancel(); } catch (_) {} }
+    }
+    function drawChart() {
+      const canvas = $('chart'), rect = canvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(rect.width * ratio)); canvas.height = Math.max(1, Math.round(rect.height * ratio));
+      const ctx = canvas.getContext('2d'); ctx.scale(ratio, ratio);
+      const w = rect.width, h = rect.height, pad = { l: 32, r: 10, t: 10, b: 20 }, iw = w-pad.l-pad.r, ih=h-pad.t-pad.b;
+      ctx.clearRect(0,0,w,h);
+      ctx.strokeStyle = '#2b392f'; ctx.lineWidth = 1; ctx.fillStyle = '#899887'; ctx.font = '10px system-ui';
+      for (let i=0;i<4;i++){const y=pad.t+ih*i/3;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText(`${100-i*30}`,2,y+3)}
+      const draw = (key,color,min,max) => { const points=history.map((d,i)=>({x:pad.l+(history.length<2?0:i/(history.length-1))*iw,y:pad.t+ih-(Math.max(min,Math.min(max,d[key]??min))-min)/(max-min)*ih,valid:d[key]!==null&&d[key]!==undefined})).filter(p=>p.valid);if(points.length<1)return;ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();points.forEach(p=>{ctx.fillStyle=color;ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill()})};
+      draw('moisture','#b8e986',0,100); draw('temperature','#7bc6df',-10,50);
+      if (!history.length) {ctx.fillStyle='#84917f';ctx.textAlign='center';ctx.fillText('Conecta la ESP32 para comenzar a graficar',w/2,h/2);ctx.textAlign='left'}
+    }
+    connectBtn.addEventListener('click', connect); disconnectBtn.addEventListener('click', disconnect); window.addEventListener('resize', drawChart);
+    if ('serial' in navigator) navigator.serial.addEventListener('disconnect', () => { keepReading=false; setStatus(false,'Dispositivo desconectado'); });
+    drawChart();
+  </script>
+</body>
+</html>

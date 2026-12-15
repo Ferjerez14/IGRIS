@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IGRIS · Calibración de humedad</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--tx:#1b1f24;--mut:#6b7280;--ac:#0a7d5a;--bd:#d9dde3;--warn:#b45309}
+@media(prefers-color-scheme:dark){:root{--bg:#14171b;--card:#1d2127;--tx:#e8eaed;--mut:#9aa3ad;--ac:#34d399;--bd:#2f353d;--warn:#fbbf24}}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;font:14px system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+h1{font-size:18px;margin:0 0 12px}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+.b{background:transparent;color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit}
+.b:hover{border-color:var(--ac);color:var(--ac)}
+.prim{background:var(--ac);color:#fff;border-color:var(--ac)}
+input{font:inherit;padding:4px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);width:160px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px}
+.card h3{margin:0 0 6px;font-size:15px}
+.card small,.m,em{color:var(--mut);font-size:12px}
+.big{font-size:26px;font-weight:600}
+.big.no{font-size:16px;color:var(--warn);line-height:34px}
+.bar{height:8px;background:var(--bd);border-radius:4px;margin:6px 0;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .3s}
+.pts{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.pt{display:flex;align-items:center;gap:8px}
+.pt .b{width:64px}
+.pt.ok .b{border-color:var(--ac);color:var(--ac)}
+.pt a{cursor:pointer;color:var(--mut)}
+#log{font:12px monospace;color:var(--mut);max-height:90px;overflow:auto;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>IGRIS · Calibración de humedad de suelo</h1>
+
+<div class="top">
+  <button class="b prim" id="conectar">Conectar (UART)</button>
+  <span id="estado">Desconectado</span>
+</div>
+
+<div class="panel">
+  Puntos de calibración (% separados por coma):
+  <input id="ptsIn" value="0,50,100">
+  <button class="b" id="aplicar">Aplicar</button>
+  &nbsp; Capturar en todos los sensores: <span id="global"></span>
+</div>
+
+<div id="grid"></div>
+<div class="panel" style="margin-top:12px"><div id="log"></div></div>
+
+<script>
+// ===== Configuración editable =====
+const PINES = [1, 2, 4, 5, 6, 7, 8, 9];   // Solo para mostrar el GPIO en cada tarjeta
+const BAUD = 115200;
+
+// ===== Estado =====
+const $ = id => document.getElementById(id);
+let pts = JSON.parse(localStorage.getItem('igris_pts') || '[0,50,100]');
+let cap = [];      // cap[i] = { pct: mV } puntos capturados
+let hist = [];     // hist[i] = últimas lecturas en mV (para promediar al capturar)
+let nSens = 0, writer = null, pedidoCal = false;
+
+const nombre = i => 'C' + ((i >> 1) + 1) + (i % 2 ? 'I' : 'S');
+function log(t) { const l = $('log'); l.textContent += t + '\n'; l.scrollTop = l.scrollHeight; }
+
+// ===== Construcción de la interfaz =====
+function build() {
+  $('ptsIn').value = pts.join(',');
+  $('global').innerHTML = pts.map(p => `<button class="b" onclick="capturarTodos(${p})">${p}%</button>`).join(' ');
+  const g = $('grid'); g.innerHTML = '';
+  for (let i = 0; i < nSens; i++) {
+    const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = `<h3>${nombre(i)} <small>${PINES[i] !== undefined ? 'GPIO' + PINES[i] : ''}</small></h3>
+      <div class="big no" id="v${i}">--</div><div class="bar"><i id="b${i}"></i></div>
+      <div class="m" id="m${i}"></div><div class="pts" id="p${i}"></div>
+      <button class="b" onclick="borrar(${i})">Borrar calibración</button>`;
+    g.appendChild(c); pintarPts(i);
+  }
+}
+function pintarPts(i) {
+  const el = $('p' + i); if (!el) return;
+  el.innerHTML = pts.map(p => {
+    const v = (cap[i] || {})[p], ok = v !== undefined;
+    return `<span class="pt ${ok ? 'ok' : ''}"><button class="b" onclick="capturar(${i},${p})">${p}%</button>
+      <em>${ok ? v + ' mV' : '—'}</em>${ok ? `<a onclick="quitar(${i},${p})" title="Quitar punto">✕</a>` : ''}</span>`;
+  }).join('');
+}
+
+// ===== Calibración =====
+function capturar(i, p) {
+  const h = hist[i] || [];
+  if (!h.length) return log('Sin lecturas todavía');
+  (cap[i] = cap[i] || {})[p] = Math.round(h.reduce((a, b) => a + b, 0) / h.length);
+  pintarPts(i); enviar(i);
+}
+function capturarTodos(p) { for (let i = 0; i < nSens; i++) capturar(i, p); }
+function enviar(i) {
+  const e = Object.entries(cap[i] || {}).map(([p, m]) => [+p, m]).sort((a, b) => a[0] - b[0]);
+  if (e.length < 2) return log(nombre(i) + ': falta al menos otro punto para calibrar');
+  send(`C ${i} ${e.length} ${e.map(x => x[0] + ' ' + x[1]).join(' ')}`);
+}
+function quitar(i, p) {
+  delete cap[i][p]; pintarPts(i);
+  Object.keys(cap[i]).length >= 2 ? enviar(i) : send('B ' + i);
+}
+function borrar(i) { cap[i] = {}; pintarPts(i); send('B ' + i); }
+
+$('aplicar').onclick = () => {
+  const n = [...new Set($('ptsIn').value.split(',').map(Number).filter(x => !isNaN(x)))].sort((a, b) => a - b);
+  if (n.length < 2) return log('Se necesitan al menos 2 puntos');
+  pts = n; localStorage.setItem('igris_pts', JSON.stringify(pts)); build();
+};
+
+// ===== Datos del ESP32 =====
+function recibir(linea) {
+  if (linea[0] !== '{') return log(linea);
+  let d; try { d = JSON.parse(linea); } catch { return; }
+  if (d.s) return frame(d.s);
+  if (d.cal) return cargarCal(d.cal);
+  if (d.ev) log((d.ev === 'ok' ? '✔ ' : '✖ ') + d.msg);
+}
+function frame(s) {
+  if (s.length !== nSens) { nSens = s.length; build(); }
+  if (!pedidoCal) { pedidoCal = true; send('G'); }
+  s.forEach((x, i) => {
+    (hist[i] = hist[i] || []).push(x.mv); if (hist[i].length > 6) hist[i].shift();
+    const v = $('v' + i); if (!v) return;
+    v.className = 'big' + (x.cal ? '' : ' no');
+    v.textContent = x.cal ? x.pct.toFixed(1) + ' %' : 'NO CALIBRADO AÚN';
+    $('b' + i).style.width = x.cal ? Math.max(0, Math.min(100, x.pct)) + '%' : '0';
+    $('m' + i).textContent = x.mv + ' mV · raw ' + x.raw;
+  });
+}
+function cargarCal(arr) {
+  arr.forEach((puntos, i) => {
+    if (puntos.length) {
+      cap[i] = {};
+      puntos.forEach(([p, m]) => { cap[i][p] = m; if (!pts.includes(p)) pts.push(p); });
+    } else if (Object.keys(cap[i] || {}).length >= 2) cap[i] = {};
+  });
+  pts.sort((a, b) => a - b); build();
+}
+
+// ===== Puerto serie (Web Serial: Chrome / Edge) =====
+async function send(t) { if (writer) await writer.write(t + '\n'); }
+$('conectar').onclick = async () => {
+  if (!('serial' in navigator)) return log('Este navegador no soporta Web Serial. Usa Chrome o Edge.');
+  try {
+    const port = await navigator.serial.requestPort();
+    await port.open({ baudRate: BAUD });
+    const enc = new TextEncoderStream(); enc.readable.pipeTo(port.writable); writer = enc.writable.getWriter();
+    const dec = new TextDecoderStream(); port.readable.pipeTo(dec.writable);
+    const reader = dec.readable.getReader();
+    $('estado').textContent = 'Conectado'; pedidoCal = false;
+    let buf = '';
+    while (true) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += value; let k;
+      while ((k = buf.indexOf('\n')) >= 0) { recibir(buf.slice(0, k).trim()); buf = buf.slice(k + 1); }
+    }
+  } catch (e) { log('Error: ' + e.message); }
+  writer = null; $('estado').textContent = 'Desconectado';
+};
+build();
+</script>
+</body>
+</html>

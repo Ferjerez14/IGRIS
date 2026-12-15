@@ -1,0 +1,17 @@
+# Repositorio público: SOLO se publican estas carpetas. Todo lo demás queda en el PC.
+/*
+!/.gitignore
+!/README.md
+!/IGRIS/
+/IGRIS/*
+!/IGRIS/IGRIS_Control/
+!/IGRIS/Sensores IGRIS/
+
+# Prueba de WiFi con datos de la red de la casa: no se publica
+/IGRIS/Sensores IGRIS/probandowifi/
+
+# Compilación y temporales
+build/
+__pycache__/
+*.pyc
+.vscode/

@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invernadero · Telemetría de sensores</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0c1a1d;
+    --glass:     rgba(255,255,255,.045);
+    --glass-2:   rgba(255,255,255,.07);
+    --line:      rgba(255,255,255,.09);
+    --text:      #e9f2ee;
+    --muted:     #8fa8a6;
+    --leaf:      #86d3a4;
+    --coral:     #f2997b;
+    --water:     #6cb8e0;
+    --sky:       #8bd0f0;
+    --amber:     #f3c56e;
+    --lilac:     #b7a8f2;
+    --sand:      #d9c3a0;
+    --red:       #ef6b6b;
+    --serif: "Fraunces", Georgia, "Times New Roman", serif;
+    --sans:  "Manrope", -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--bg); }
+  body {
+    font-family: var(--sans);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1.25rem 3rem;
+    background:
+      radial-gradient(900px 500px at 12% -10%, rgba(134,211,164,.14), transparent 60%),
+      radial-gradient(800px 500px at 100% 0%, rgba(108,184,224,.12), transparent 55%),
+      radial-gradient(700px 600px at 50% 110%, rgba(243,197,110,.07), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem; }
+
+  /* ---------- Encabezado ---------- */
+  header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .brand h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(1.7rem, 4vw, 2.3rem); letter-spacing: -.01em; }
+  .brand p  { color: var(--muted); font-size: .9rem; margin-top: .2rem; }
+  .controls { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: .55rem;
+    padding: .55rem .95rem; border-radius: 999px;
+    background: var(--glass); border: 1px solid var(--line);
+    font-size: .82rem; color: var(--muted); font-weight: 600;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); }
+  .dot.online { background: var(--leaf); animation: latido 2s infinite; }
+  @keyframes latido {
+    0%   { box-shadow: 0 0 0 0 rgba(134,211,164,.55); }
+    70%  { box-shadow: 0 0 0 9px rgba(134,211,164,0); }
+    100% { box-shadow: 0 0 0 0 rgba(134,211,164,0); }
+  }
+  .btn {
+    font-family: inherit; font-weight: 700; font-size: .85rem; cursor: pointer;
+    padding: .62rem 1.15rem; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--glass-2); color: var(--text); transition: background .2s, transform .1s;
+  }
+  .btn:hover { background: rgba(255,255,255,.12); }
+  .btn:active { transform: scale(.97); }
+  .btn.primary { background: var(--leaf); color: #0c2a1b; border-color: transparent; }
+  .btn.primary:hover { background: #9be0b6; }
+  .btn:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+
+  /* ---------- Hero: anillos ---------- */
+  .hero {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;
+    padding: 1.4rem; border-radius: 28px;
+    background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.025));
+    border: 1px solid var(--line);
+    backdrop-filter: blur(10px);
+  }
+  .ring-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .65rem; padding: .5rem; }
+  .ring { position: relative; width: 138px; height: 138px; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .track { fill: none; stroke: rgba(255,255,255,.08); stroke-width: 9; }
+  .ring .bar {
+    fill: none; stroke-width: 9; stroke-linecap: round;
+    stroke-dasharray: 289.03; stroke-dashoffset: 289.03;
+    transition: stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1);
+  }
+  .ring .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring .num { font-size: 1.85rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .ring .u   { font-size: .78rem; color: var(--muted); font-weight: 600; margin-top: -.1rem; }
+  .ring-card .name { font-weight: 700; font-size: .95rem; }
+  .badge {
+    font-size: .72rem; font-weight: 700; padding: .22rem .65rem; border-radius: 999px;
+    background: rgba(255,255,255,.07); color: var(--muted);
+  }
+  .badge.ok   { background: rgba(134,211,164,.16); color: var(--leaf); }
+  .badge.warn { background: rgba(243,197,110,.16); color: var(--amber); }
+  .badge.bad  { background: rgba(239,107,107,.16); color: var(--red); }
+
+  /* ---------- Comparación ---------- */
+  .panel { padding: 1.4rem; border-radius: 24px; background: var(--glass); border: 1px solid var(--line); }
+  .panel h2, .sensor h2 { font-family: var(--serif); font-weight: 600; font-size: 1.25rem; letter-spacing: -.005em; }
+  .panel .sub { color: var(--muted); font-size: .85rem; margin-top: .15rem; }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 1.2rem; }
+  .cmp-title { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .8rem; font-weight: 700; font-size: .9rem; }
+  .cmp-title small { color: var(--muted); font-weight: 600; font-size: .78rem; }
+  .row { display: grid; grid-template-columns: 92px 1fr 64px; align-items: center; gap: .8rem; margin-bottom: .7rem; font-size: .85rem; }
+  .row .who { color: var(--muted); font-weight: 600; }
+  .row .trk { height: 10px; border-radius: 999px; background: rgba(255,255,255,.07); overflow: hidden; }
+  .row .fill { height: 100%; width: 0; border-radius: 999px; transition: width 1s cubic-bezier(.2,.8,.2,1); }
+  .row .v { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* ---------- Sensores ---------- */
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1rem; }
+  .sensor { padding: 1.3rem; border-radius: 22px; background: var(--glass); border: 1px solid var(--line); }
+  .s-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; margin-bottom: 1rem; }
+  .s-head .desc { color: var(--muted); font-size: .82rem; margin-top: .15rem; }
+  .addr {
+    font-size: .72rem; font-weight: 700; color: var(--muted);
+    padding: .28rem .65rem; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap;
+  }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; }
+  .metric { padding: .9rem .95rem .6rem; border-radius: 14px; background: rgba(0,0,0,.2); border: 1px solid rgba(255,255,255,.05); }
+  .metric .lbl { font-size: .78rem; color: var(--muted); font-weight: 600; }
+  .metric .vb { display: flex; align-items: baseline; gap: .3rem; margin: .25rem 0 .4rem; }
+  .metric .val { font-size: 1.75rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .metric .unit { font-size: .82rem; color: var(--muted); font-weight: 600; }
+  .metric svg.spark { display: block; width: 100%; height: 38px; }
+  .metric .mm { display: flex; justify-content: space-between; font-size: .7rem; color: var(--muted); margin-top: .25rem; font-variant-numeric: tabular-nums; }
+
+  /* ---------- Trama cruda ---------- */
+  .raw {
+    display: flex; align-items: center; gap: .9rem; flex-wrap: wrap;
+    padding: .85rem 1.1rem; border-radius: 16px;
+    background: rgba(0,0,0,.35); border: 1px solid var(--line);
+    font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: .78rem; color: var(--muted);
+  }
+  .raw .tag { color: var(--leaf); font-weight: 700; }
+  .raw #rawLog { word-break: break-all; flex: 1 1 320px; }
+  .raw #age { margin-left: auto; white-space: nowrap; }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: repeat(2, 1fr); }
+    .compare { grid-template-columns: 1fr; gap: 1.5rem; }
+  }
+  @media (max-width: 480px) {
+    body { padding: 1.25rem .8rem 2rem; }
+    .hero { padding: .9rem; }
+    .ring { width: 118px; height: 118px; }
+    .ring .num { font-size: 1.55rem; }
+    .row { grid-template-columns: 76px 1fr 56px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <h1>Invernadero en vivo</h1>
+      <p>ESP32-S3 por Web Serial (UART), 5 sensores</p>
+    </div>
+    <div class="controls">
+      <span class="pill"><span class="dot" id="stDot"></span><span id="stTxt">Desconectado</span></span>
+      <button class="btn" id="btnDemo">Simular datos</button>
+      <button class="btn primary" id="btnConnect">Conectar USB</button>
+    </div>
+  </header>
+
+  <!-- Resumen con anillos -->
+  <section class="hero" id="hero"></section>
+
+  <!-- Comparación entre sensores -->
+  <section class="panel">
+    <h2>Comparación entre sensores</h2>
+    <p class="sub">Varios chips miden lo mismo: sirve para detectar descalibraciones y calor propio de la placa.</p>
+    <div class="compare">
+      <div>
+        <div class="cmp-title">Temperatura <small id="tSpread">--</small></div>
+        <div id="cmpT"></div>
+      </div>
+      <div>
+        <div class="cmp-title">Humedad relativa <small id="hSpread">--</small></div>
+        <div id="cmpH"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tarjetas por sensor -->
+  <section class="grid" id="sensors"></section>
+
+  <!-- Trama cruda -->
+  <div class="raw">
+    <span class="tag">UART</span>
+    <span id="rawLog">Esperando conexión...</span>
+    <span id="age"></span>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   Definición de métricas y sensores
+   ========================================================= */
+const M = {
+  aht_t:   { lbl: 'Temperatura',         unit: '°C',  dec: 1, color: 'var(--coral)' },
+  aht_h:   { lbl: 'Humedad relativa',    unit: '%',   dec: 1, color: 'var(--water)' },
+  bmp_p:   { lbl: 'Presión',             unit: 'hPa', dec: 1, color: 'var(--lilac)' },
+  bmp_alt: { lbl: 'Altitud estimada',    unit: 'm',   dec: 0, color: 'var(--sand)'  },
+  bmp_t:   { lbl: 'Temp. interna',       unit: '°C',  dec: 1, color: 'var(--coral)' },
+  scd_co2: { lbl: 'Concentración CO₂',   unit: 'ppm', dec: 0, color: 'var(--sky)'   },
+  scd_t:   { lbl: 'Temperatura',         unit: '°C',  dec: 1, color: 'var(--coral)' },
+  scd_h:   { lbl: 'Humedad relativa',    unit: '%',   dec: 1, color: 'var(--water)' },
+  veml_lux:{ lbl: 'Iluminancia',         unit: 'lx',  dec: 0, color: 'var(--amber)' },
+  dht_t:   { lbl: 'Temperatura',         unit: '°C',  dec: 1, color: 'var(--coral)' },
+  dht_h:   { lbl: 'Humedad relativa',    unit: '%',   dec: 1, color: 'var(--water)' },
+};
+
+const SENSORS = [
+  { name: 'AHT20',         desc: 'Humedad y temperatura',   addr: 'I2C 0x38',        span: 5,  keys: ['aht_t','aht_h'] },
+  { name: 'BMP280',        desc: 'Presión barométrica',     addr: 'I2C 0x76 / 0x77', span: 7,  keys: ['bmp_p','bmp_alt','bmp_t'] },
+  { name: 'SCD-30',        desc: 'CO₂ por infrarrojo NDIR', addr: 'I2C 0x61',        span: 7,  keys: ['scd_co2','scd_t','scd_h'] },
+  { name: 'VEML7700',      desc: 'Luz ambiental',           addr: 'I2C 0x10',        span: 5,  keys: ['veml_lux'] },
+  { name: 'DHT11 / DHT22', desc: 'Temperatura y humedad',   addr: '1-Wire GPIO 4',   span: 12, keys: ['dht_t','dht_h'] },
+];
+
+const HIST_MAX = 120;                 // muestras que guarda cada gráfico
+const hist = {};                      // historial por métrica
+const last = {};                      // último valor numérico
+Object.keys(M).forEach(k => { hist[k] = []; last[k] = null; });
+
+const $ = id => document.getElementById(id);
+const avg = arr => { const v = arr.filter(x => x !== null && !isNaN(x)); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
+
+/* =========================================================
+   Construcción de la interfaz
+   ========================================================= */
+// Tarjetas de sensores
+$('sensors').innerHTML = SENSORS.map(s => `
+  <article class="sensor" style="grid-column: span ${s.span}">
+    <div class="s-head">
+      <div><h2>${s.name}</h2><div class="desc">${s.desc}</div></div>
+      <span class="addr">${s.addr}</span>
+    </div>
+    <div class="metrics">
+      ${s.keys.map(k => `
+        <div class="metric">
+          <div class="lbl">${M[k].lbl}</div>
+          <div class="vb"><span class="val" id="v_${k}" style="color:${M[k].color}">--</span><span class="unit">${M[k].unit}</span></div>
+          <svg class="spark" id="sp_${k}" viewBox="0 0 160 38" preserveAspectRatio="none"></svg>
+          <div class="mm"><span id="mn_${k}">mín --</span><span id="mx_${k}">máx --</span></div>
+        </div>`).join('')}
+    </div>
+  </article>`).join('');
+
+// En pantallas chicas todo ocupa el ancho completo
+const mq = window.matchMedia('(max-width: 860px)');
+const fixSpan = () => document.querySelectorAll('.sensor').forEach((el, i) =>
+  el.style.gridColumn = mq.matches ? 'span 12' : `span ${SENSORS[i].span}`);
+mq.addEventListener('change', fixSpan); fixSpan();
+
+// Anillos del resumen
+const RINGS = [
+  { id: 'r_t',   name: 'Temperatura', unit: '°C',  color: 'var(--coral)' },
+  { id: 'r_h',   name: 'Humedad',     unit: '%',   color: 'var(--water)' },
+  { id: 'r_co2', name: 'CO₂',         unit: 'ppm', color: 'var(--sky)'   },
+  { id: 'r_lux', name: 'Luz',         unit: 'lx',  color: 'var(--amber)' },
+];
+$('hero').innerHTML = RINGS.map(r => `
+  <div class="ring-card">
+    <div class="ring">
+      <svg viewBox="0 0 110 110"><circle class="track" cx="55" cy="55" r="46"/><circle class="bar" id="${r.id}_bar" cx="55" cy="55" r="46" stroke="${r.color}"/></svg>
+      <div class="center"><span class="num" id="${r.id}_num">--</span><span class="u">${r.unit}</span></div>
+    </div>
+    <div class="name">${r.name}</div>
+    <span class="badge" id="${r.id}_badge">Sin datos</span>
+  </div>`).join('');
+
+/* =========================================================
+   Utilidades de dibujo
+   ========================================================= */
+// Gráfico de línea pequeño (sparkline) con área degradada
+function sparkline(key) {
+  const d = hist[key], svg = $('sp_' + key);
+  if (d.length < 2) { svg.innerHTML = ''; return; }
+  const w = 160, h = 38, pad = 3;
+  let mn = Math.min(...d), mx = Math.max(...d);
+  if (mx - mn < 1e-6) { mn -= 1; mx += 1; }          // evita división por cero
+  const x0 = w - ((d.length - 1) / (HIST_MAX - 1)) * w;  // la línea crece desde la derecha
+  const pts = d.map((v, i) => [
+    x0 + (i / (HIST_MAX - 1)) * w,
+    h - pad - ((v - mn) / (mx - mn)) * (h - pad * 2)
+  ]);
+  const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const area = `${line} L${pts[pts.length-1][0].toFixed(1)} ${h} L${pts[0][0].toFixed(1)} ${h} Z`;
+  const c = M[key].color;
+  svg.innerHTML = `
+    <defs><linearGradient id="g_${key}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/>
+    </linearGradient></defs>
+    <path d="${area}" fill="url(#g_${key})"/>
+    <path d="${line}" fill="none" stroke="${c}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+}
+
+// Actualiza un anillo (pct entre 0 y 1)
+function setRing(id, value, pct, dec, status) {
+  const C = 289.03;
+  $(id + '_num').textContent = value === null ? '--' : value.toFixed(dec);
+  $(id + '_bar').style.strokeDashoffset = C * (1 - Math.max(0, Math.min(1, pct || 0)));
+  const b = $(id + '_badge');
+  b.textContent = status.t; b.className = 'badge ' + status.c;
+}
+
+// Filas de comparación entre sensores
+function cmpRows(el, items, min, max, color, dec) {
+  if (!el.children.length) {
+    el.innerHTML = items.map((it, i) => `
+      <div class="row"><span class="who">${it.n}</span>
+      <div class="trk"><div class="fill" id="${el.id}_f${i}" style="background:${color}"></div></div>
+      <span class="v" id="${el.id}_v${i}">--</span></div>`).join('');
+  }
+  items.forEach((it, i) => {
+    $(`${el.id}_f${i}`).style.width = it.v === null ? '0%' : Math.max(0, Math.min(100, (it.v - min) / (max - min) * 100)) + '%';
+    $(`${el.id}_v${i}`).textContent = it.v === null ? '--' : it.v.toFixed(dec);
+  });
+}
+
+/* =========================================================
+   Actualización de toda la pantalla
+   ========================================================= */
+function refresh() {
+  // Resumen: promedio de los sensores que miden lo mismo
+  const t = avg([last.aht_t, last.bmp_t, last.scd_t, last.dht_t]);
+  const h = avg([last.aht_h, last.scd_h, last.dht_h]);
+  const co2 = last.scd_co2, lux = last.veml_lux;
+  const none = { t: 'Sin datos', c: '' };
+
+  setRing('r_t', t, t === null ? 0 : t / 45, 1,
+    t === null ? none : t < 18 ? {t:'Fresco',c:'warn'} : t <= 28 ? {t:'Ideal',c:'ok'} : {t:'Cálido',c:'bad'});
+  setRing('r_h', h, h === null ? 0 : h / 100, 1,
+    h === null ? none : h < 40 ? {t:'Seco',c:'warn'} : h <= 70 ? {t:'Ideal',c:'ok'} : {t:'Húmedo',c:'warn'});
+  setRing('r_co2', co2, co2 === null ? 0 : co2 / 2000, 0,
+    co2 === null ? none : co2 < 1000 ? {t:'Normal',c:'ok'} : co2 < 1500 ? {t:'Elevado',c:'warn'} : {t:'Alto',c:'bad'});
+  // Luz en escala logarítmica hasta 100 000 lx
+  setRing('r_lux', lux, lux === null ? 0 : Math.log10(lux + 1) / 5, 0,
+    lux === null ? none : lux < 200 ? {t:'Penumbra',c:'warn'} : lux < 10000 ? {t:'Luz interior',c:'ok'} : {t:'Luz intensa',c:'ok'});
+
+  // Comparación entre sensores
+  const T = [{n:'AHT20',v:last.aht_t},{n:'BMP280',v:last.bmp_t},{n:'SCD-30',v:last.scd_t},{n:'DHT',v:last.dht_t}];
+  const H = [{n:'AHT20',v:last.aht_h},{n:'SCD-30',v:last.scd_h},{n:'DHT',v:last.dht_h}];
+  cmpRows($('cmpT'), T, 0, 45, 'var(--coral)', 1);
+  cmpRows($('cmpH'), H, 0, 100, 'var(--water)', 1);
+  const spread = arr => { const v = arr.map(x => x.v).filter(x => x !== null); return v.length > 1 ? Math.max(...v) - Math.min(...v) : null; };
+  const st = spread(T), sh = spread(H);
+  $('tSpread').textContent = st === null ? '--' : `dispersión ${st.toFixed(1)} °C`;
+  $('hSpread').textContent = sh === null ? '--' : `dispersión ${sh.toFixed(1)} %`;
+
+  // Tarjetas individuales
+  Object.keys(M).forEach(k => {
+    if (last[k] === null) return;
+    $('v_' + k).textContent = last[k].toFixed(M[k].dec);
+    $('mn_' + k).textContent = 'mín ' + Math.min(...hist[k]).toFixed(M[k].dec);
+    $('mx_' + k).textContent = 'máx ' + Math.max(...hist[k]).toFixed(M[k].dec);
+    sparkline(k);
+  });
+}
+
+/* =========================================================
+   Parseo de la trama:
+   $DATA,aht_t,aht_h,bmp_t,bmp_p,bmp_alt,veml_lux,scd_co2,scd_t,scd_h,dht_t,dht_h*
+   ========================================================= */
+let lastFrame = 0;
+function parseData(line) {
+  $('rawLog').textContent = line;
+  lastFrame = Date.now();
+  const payload = line.substring(6, line.length - 1);
+  const keys = ['aht_t','aht_h','bmp_t','bmp_p','bmp_alt','veml_lux','scd_co2','scd_t','scd_h','dht_t','dht_h'];
+  payload.split(',').forEach((raw, i) => {
+    const k = keys[i];
+    if (!k) return;
+    const n = parseFloat(raw);
+    if (isNaN(n)) return;                       // ignora vacíos o "nan"
+    // El SCD-30 entrega dato nuevo cada ~2 s; entre medio el firmware manda 0.
+    // Un CO2 o humedad de 0 no es una lectura real, así que se conserva el último valor.
+    if ((k === 'scd_co2' || k === 'scd_h' || k === 'scd_t') && n === 0) return;
+    last[k] = n;
+    hist[k].push(n);
+    if (hist[k].length > HIST_MAX) hist[k].shift();
+  });
+  refresh();
+}
+
+// Muestra hace cuánto llegó la última trama
+setInterval(() => {
+  if (!lastFrame) return;
+  const s = Math.round((Date.now() - lastFrame) / 1000);
+  $('age').textContent = s <= 1 ? 'recién actualizado' : `hace ${s} s`;
+}, 1000);
+
+/* =========================================================
+   Conexión Web Serial
+   ========================================================= */
+let port, reader, demoTimer = null, connected = false;
+
+function setStatus(on, txt) {
+  $('stDot').classList.toggle('online', on);
+  $('stTxt').textContent = txt;
+}
+
+$('btnConnect').addEventListener('click', async () => {
+  // Si ya está conectado, este botón desconecta
+  if (connected) { await disconnect(); return; }
+  if (!('serial' in navigator)) { alert('Web Serial no está soportado. Usa Chrome o Edge.'); return; }
+  try {
+    stopDemo();
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200 });
+    connected = true;
+    setStatus(true, 'Conectado (115200 bps)');
+    $('btnConnect').textContent = 'Desconectar';
+    readLoop();
+  } catch (err) {
+    $('rawLog').textContent = 'Error: ' + err.message;
+  }
+});
+
+async function disconnect() {
+  try { if (reader) await reader.cancel(); } catch (e) {}
+}
+
+async function readLoop() {
+  const decoder = new TextDecoderStream();
+  const piped = port.readable.pipeTo(decoder.writable).catch(() => {});
+  reader = decoder.readable.getReader();
+  let buffer = '';
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (value) {
+        buffer += value;
+        const lines = buffer.split('\n');
+        buffer = lines.pop();
+        for (let line of lines) {
+          line = line.trim();
+          if (line.startsWith('$DATA,') && line.endsWith('*')) parseData(line);
+        }
+      }
+    }
+  } catch (err) {
+    $('rawLog').textContent = 'Error de lectura: ' + err.message;
+  } finally {
+    try { reader.releaseLock(); } catch (e) {}
+    await piped;
+    try { await port.close(); } catch (e) {}
+    connected = false;
+    setStatus(false, 'Desconectado');
+    $('btnConnect').textContent = 'Conectar USB';
+  }
+}
+
+/* =========================================================
+   Modo demo (datos simulados para ver el diseño sin hardware)
+   ========================================================= */
+function stopDemo() {
+  if (demoTimer) { clearInterval(demoTimer); demoTimer = null; }
+  $('btnDemo').textContent = 'Simular datos';
+  if (!connected) setStatus(false, 'Desconectado');
+}
+
+$('btnDemo').addEventListener('click', () => {
+  if (demoTimer) { stopDemo(); return; }
+  if (connected) return;
+  let s = { t: 24.9, h: 60, p: 998.7, co2: 540, lux: 120 };
+  const walk = (v, step, lo, hi) => Math.max(lo, Math.min(hi, v + (Math.random() - .5) * step));
+  const tick = () => {
+    s.t = walk(s.t, .3, 20, 30); s.h = walk(s.h, 1.2, 40, 80);
+    s.p = walk(s.p, .3, 990, 1010); s.co2 = walk(s.co2, 30, 420, 1200); s.lux = walk(s.lux, 60, 5, 600);
+    const alt = 44330 * (1 - Math.pow(s.p / 1013.25, 0.1903));
+    const f = n => n.toFixed(2);
+    parseData(`$DATA,${f(s.t)},${f(s.h+8)},${f(s.t+.5)},${f(s.p)},${alt.toFixed(1)},${s.lux.toFixed(1)},${s.co2.toFixed(1)},${f(s.t+3.3)},${f(s.h-12)},${f(s.t+.1)},${f(s.h-3)}*`);
+  };
+  tick(); demoTimer = setInterval(tick, 1000);
+  setStatus(true, 'Modo demo');
+  $('btnDemo').textContent = 'Detener demo';
+});
+
+refresh();
+</script>
+</body>
+</html>
