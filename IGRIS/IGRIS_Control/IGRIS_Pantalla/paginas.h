@@ -185,7 +185,12 @@ void dibujarInicio() {
       texto(s, X1 + 96, Y2 + 53, C_TEXTO, f_texto);
     }
     if (sens.suelo) {
-      snprintf(s, sizeof(s), "pH %.1f  ·  CE %.1f", sens.ph, sens.ce);
+      if (!isnan(sens.ph) || !isnan(sens.ce))
+        snprintf(s, sizeof(s), "pH %.1f  ·  CE %.1f", sens.ph, sens.ce);
+      else if (!isnan(sens.hum))
+        snprintf(s, sizeof(s), "Humedad suelo %.0f%%", sens.hum);
+      else
+        s[0] = 0;
       texto(s, X1 + 12, Y2 + 75, C_TEXTO_2, f_peq);
     }
   } else {
@@ -408,7 +413,7 @@ void dibujarSensores() {
   filaSensor(6, 172, nullptr, "CO2", sens.co2, "%.0f ppm");
   filaSensor(163, 64, ic_suelo20, "pH", sens.ph, "%.1f");
   filaSensor(163, 100, nullptr, "Conductividad", sens.ce, "%.2f dS/m");
-  filaSensor(163, 136, ic_gota20, "Humedad", sens.hum, "%.0f %%");
+  filaSensor(163, 136, ic_gota20, "Humedad promedio", sens.hum, "%.0f %%");
   filaSensor(163, 172, ic_termo20, "Temperatura", sens.tsuelo, "%.1f °C");
   piePanel(6, sens.amb, sens.tAmb);
   piePanel(163, sens.suelo, sens.tSuelo);

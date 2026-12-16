@@ -56,6 +56,7 @@
 | `herramientas/generar_assets.py` | Regenera `assets.h` (logo, íconos y fuentes con tildes) |
 | `herramientas/captura.py` | Guarda en PNG lo que muestra la pantalla, por USB |
 | `herramientas/monitor_igris.py` | Monitor y control desde la Raspberry Pi |
+| `herramientas/puente_suelo.py` | En la Raspberry (servicio `igris-puente-suelo`): cada 5 s envía a la pantalla la humedad promedio de los rizotrones leída de `igris-api` |
 
 ## Compilar y subir
 
