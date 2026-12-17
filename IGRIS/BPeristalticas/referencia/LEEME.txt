@@ -1,0 +1,3 @@
+Aqui va bombas_r4wifi.ino original (referencia, no modificar).
+Al momento de crear el proyecto el archivo no estaba disponible, asi que el
+firmware de firmware/bombas_r4wifi se escribio desde cero con el protocolo pedido.

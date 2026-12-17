@@ -1,0 +1,8 @@
+# Credenciales WiFi: nunca subir
+firmware/bombas_r4wifi/secrets.h
+# Python / PyInstaller
+__pycache__/
+build/
+dist/
+*.spec
+app/config_usuario.json

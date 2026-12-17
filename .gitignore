@@ -6,6 +6,7 @@
 /IGRIS/*
 !/IGRIS/IGRIS_Control/
 !/IGRIS/Sensores IGRIS/
+!/IGRIS/BPeristalticas/
 
 # Prueba de WiFi con datos de la red de la casa: no se publica
 /IGRIS/Sensores IGRIS/probandowifi/
