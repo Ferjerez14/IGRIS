@@ -16,9 +16,10 @@ const IPAddress GATEWAY(192, 168, 50, 1);    // Raspberry Pi
 const IPAddress SUBNET(255, 255, 255, 0);
 const char *INGEST_URL = "http://192.168.50.1:8080/ingest?node=" NODE_ID; 
 
-// Nuevos pines I2C solicitados
-#define SDA_PIN 5
-#define SCL_PIN 4
+// Pines I2C: se prueban las dos combinaciones al arrancar y se usa la que
+// encuentre sensores (por si SDA y SCL quedaron cableados al revés)
+int sdaPin = 5;
+int sclPin = 4;
 
 // Pin reasignado para el sensor DHT (para no chocar con SCL en el pin 4)
 #define DHT_PIN 6
@@ -33,6 +34,46 @@ Adafruit_SCD30 scd;
 DHT dht(DHT_PIN, DHT_TYPE);
 
 bool ahtOk = false, bmpOk = false, vemlOk = false, scdOk = false;
+bool dhtOk = false;
+
+// Cuántos de los sensores conocidos responden con estos pines
+int contarSensoresI2C(int sda, int scl) {
+  const uint8_t dir[] = {0x38, 0x76, 0x77, 0x10, 0x61};   // AHT20, BMP280 x2, VEML7700, SCD30
+  Wire.end();
+  Wire.begin(sda, scl, 100000);
+  Wire.setTimeOut(50);
+  int n = 0;
+  for (uint8_t a : dir) {
+    Wire.beginTransmission(a);
+    if (Wire.endTransmission() == 0) n++;
+  }
+  return n;
+}
+
+void elegirPinesI2C() {
+  int a = contarSensoresI2C(5, 4);
+  int b = contarSensoresI2C(4, 5);
+  if (b > a) { sdaPin = 4; sclPin = 5; }
+  Wire.end();
+  Wire.begin(sdaPin, sclPin, 100000);
+  Wire.setTimeOut(50);
+  Serial.printf("# I2C: SDA=5/SCL=4 -> %d sensores, SDA=4/SCL=5 -> %d sensores. Uso SDA=%d SCL=%d\n",
+                a, b, sdaPin, sclPin);
+  Serial.print("# I2C dispositivos:");
+  for (uint8_t d = 0x08; d < 0x78; d++) {
+    Wire.beginTransmission(d);
+    if (Wire.endTransmission() == 0) Serial.printf(" 0x%02X", d);
+  }
+  Serial.println();
+}
+
+// Línea de estado (el dashboard solo lee las líneas $DATA, esta la ignora)
+void imprimirEstado() {
+  Serial.printf("# estado: AHT20=%s BMP280=%s VEML7700=%s SCD30=%s DHT22=%s | I2C SDA=%d SCL=%d | WiFi=%s\n",
+                ahtOk ? "OK" : "FALLA", bmpOk ? "OK" : "FALLA", vemlOk ? "OK" : "FALLA",
+                scdOk ? "OK" : "FALLA", dhtOk ? "OK" : "sin lectura", sdaPin, sclPin,
+                WiFi.status() == WL_CONNECTED ? "conectado" : "sin red");
+}
 
 // Diagnóstico: ¿el nodo ve la red IGRIS-CAMPO y con qué señal?
 void diagnosticoWifi() {
@@ -65,12 +106,12 @@ void conectarWifi() {
   diagnosticoWifi();
   WiFi.setAutoReconnect(true);
   WiFi.config(NODE_IP, GATEWAY, SUBNET, GATEWAY);
-  if (!intentarWifi(15000)) {
+  if (!intentarWifi(8000)) {
     // Algunas placas pequeñas (p. ej. ESP32-C3 SuperMini) no se asocian a potencia máxima
     Serial.println("Reintentando con potencia TX reducida (8.5 dBm)");
     WiFi.disconnect();
     WiFi.setTxPower(WIFI_POWER_8_5dBm);
-    intentarWifi(15000);
+    WiFi.begin(WIFI_SSID, WIFI_PASS);   // sigue intentando en segundo plano
   }
   if (WiFi.status() == WL_CONNECTED)
     Serial.printf("WiFi OK: %s -> %s\n", WiFi.localIP().toString().c_str(), INGEST_URL);
@@ -93,19 +134,22 @@ void enviarTrama(const char *trama) {
 
 void setup() {
   Serial.begin(115200);
-  unsigned long t0 = millis();
-  while (!Serial && (millis() - t0 < 3000));
+  delay(6000);   // da tiempo al PC (o al dashboard) de abrir el puerto USB y ver el arranque
 
-  conectarWifi();
+  Serial.println("# IGRIS nodo ambiente (HR_T_Lux)");
 
-  // Inicializar I2C en SDA = 5, SCL = 4
-  Wire.begin(SDA_PIN, SCL_PIN);
+  // Sensores primero: así se ven datos por USB aunque no haya WiFi
+  Serial.println("# buscando sensores I2C...");
+  elegirPinesI2C();
+  Serial.printf("# DHT22 en pin %d\n", DHT_PIN);
   dht.begin();
 
   // 1. AHT20
+  Serial.println("# iniciando AHT20...");
   if (aht.begin(&Wire)) ahtOk = true;
 
   // 2. BMP280
+  Serial.println("# iniciando BMP280...");
   if (bmp.begin(0x77, 0x58) || bmp.begin(0x76, 0x58)) {
     bmpOk = true;
     bmp.setSampling(Adafruit_BMP280::MODE_NORMAL,
@@ -116,6 +160,7 @@ void setup() {
   }
 
   // 3. VEML7700
+  Serial.println("# iniciando VEML7700...");
   if (veml.begin(&Wire)) {
     vemlOk = true;
     veml.setGain(VEML7700_GAIN_1);
@@ -123,9 +168,13 @@ void setup() {
   }
 
   // 4. SCD-30
+  Serial.println("# iniciando SCD30...");
   if (scd.begin()) {
     scdOk = true;
   }
+  imprimirEstado();
+
+  conectarWifi();
 }
 
 void loop() {
@@ -165,6 +214,7 @@ void loop() {
   // 5. DHT
   float dht_t = dht.readTemperature();
   float dht_h = dht.readHumidity();
+  dhtOk = !isnan(dht_t) && !isnan(dht_h);
   if (isnan(dht_t)) dht_t = 0.0;
   if (isnan(dht_h)) dht_h = 0.0;
 
@@ -174,6 +224,9 @@ void loop() {
                 aht_t, aht_h, bmp_t, bmp_p, bmp_alt, veml_lux,
                 scd_co2, scd_t, scd_h, dht_t, dht_h);
   enviarTrama(trama);
+
+  static uint32_t ultEstado = 0;
+  if (millis() - ultEstado > 10000) { ultEstado = millis(); imprimirEstado(); }
 
   delay(1500);
 }
